@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Download modules
+        run: go mod download
+
+      - name: gofmt and go vet
+        run: make lint
+
+      - name: go mod tidy
+        run: go mod tidy -diff
+
+  test:
+    name: Test (Go ${{ matrix.go }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The minimum supported version (from go.mod) and the latest release.
+        go: [ "1.26.x", "stable" ]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+
+      - name: Download modules
+        run: go mod download
+
+      - name: Build
+        run: go build ./...
+
+      - name: Unit and integration tests with Redis
+        run: make coverage
+
+      - name: Upload coverage to Coveralls
+        if: matrix.go == 'stable'
+        uses: coverallsapp/github-action@v2
+        with:
+          file: coverage.out
+          format: golang
+          fail-on-error: false

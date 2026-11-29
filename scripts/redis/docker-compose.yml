@@ -1,34 +1,39 @@
-version: '2'
-
 services:
   redis_master_1:
-    image: redis:latest
+    image: redis:7.2
     ports:
       - "8379:6379"
 
   redis_master_1_slave_1:
-    image: redis:latest
-    command: redis-server --slaveof redis_master_1 6379
+    image: redis:7.2
+    command: redis-server --replicaof redis_master_1 6379
+    depends_on:
+      - redis_master_1
     ports:
       - "8380:6379"
 
   redis_master_1_slave_2:
-    image: redis:latest
-    command: redis-server --slaveof redis_master_1 6379
+    image: redis:7.2
+    command: redis-server --replicaof redis_master_1 6379
+    depends_on:
+      - redis_master_1
     ports:
       - "8381:6379"
 
   redis_master_2:
-    image: redis:latest
+    image: redis:7.2
     ports:
       - "8382:6379"
+
   redis_master_2_slave_1:
-    image: redis:latest
-    command: redis-server --slaveof redis_master_2 6379
+    image: redis:7.2
+    command: redis-server --replicaof redis_master_2 6379
+    depends_on:
+      - redis_master_2
     ports:
       - "8383:6379"
 
   redis_master_3:
-    image: redis:latest
+    image: redis:7.2
     ports:
       - "8384:6379"

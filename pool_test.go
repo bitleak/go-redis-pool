@@ -283,14 +283,12 @@ var _ = Describe("Pool", func() {
 			key := "renamenx_key"
 			newKey := "renamenx_key_new4"
 			for _, pool := range pools {
-				if pool == shardPool {
-					Expect(pool.Set(ctx, key, "bar", 0).Val()).To(Equal("OK"))
-					Expect(pool.RenameNX(ctx, key, newKey).Val()).To(Equal(true))
-					time.Sleep(10 * time.Millisecond)
-					Expect(pool.Get(ctx, newKey).Val()).To(Equal("bar"))
-					Expect(pool.Get(ctx, key).Val()).To(Equal(""))
-					_, _ = pool.Del(ctx, newKey)
-				}
+				Expect(pool.Set(ctx, key, "bar", 0).Val()).To(Equal("OK"))
+				Expect(pool.RenameNX(ctx, key, newKey).Val()).To(Equal(true))
+				time.Sleep(10 * time.Millisecond)
+				Expect(pool.Get(ctx, newKey).Val()).To(Equal("bar"))
+				Expect(pool.Get(ctx, key).Val()).To(Equal(""))
+				_, _ = pool.Del(ctx, newKey)
 			}
 		})
 
@@ -411,7 +409,7 @@ var _ = Describe("Pool", func() {
 			for _, pool := range pools {
 				Expect(pool.SetXX(ctx, key, "bar", 0).Val()).To(Equal(false))
 				Expect(pool.Set(ctx, key, 100, 0).Err()).NotTo(HaveOccurred())
-				Expect(pool.SetNX(ctx, key, "bar", 0).Val()).To(Equal(false))
+				Expect(pool.SetXX(ctx, key, "bar", 0).Val()).To(Equal(true))
 				_, _ = pool.Del(ctx, key)
 			}
 		})
@@ -565,7 +563,7 @@ var _ = Describe("Pool", func() {
 					Expect(pool.BRPopLPush(ctx, sourceKey, destKey, time.Second).Val()).To(Equal(elem))
 				}
 				if pool == shardPool {
-					Expect(pool.BRPop(ctx, time.Second, sourceKey, crossShardKey).Err()).To(HaveOccurred())
+					Expect(pool.BRPopLPush(ctx, sourceKey, crossShardKey, time.Second).Err()).To(HaveOccurred())
 				}
 				_, _ = pool.Del(ctx, sourceKey, destKey)
 			}
@@ -1312,15 +1310,15 @@ var _ = Describe("Pool", func() {
 				}).Result()
 				Expect(err).NotTo(HaveOccurred())
 
-				ch, err := pool.ZAdd(ctx, "key", redis.Z{
+				ch, err := pool.ZAddCh(ctx, "key", &redis.Z{
 					Score:  2,
 					Member: "one",
-				}, redis.Z{
+				}, &redis.Z{
 					Score:  2,
 					Member: "two",
 				}).Result()
 				Expect(err).NotTo(HaveOccurred())
-				Expect(ch).To(Equal(int64(1)))
+				Expect(ch).To(Equal(int64(2)))
 			}
 		})
 

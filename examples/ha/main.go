@@ -26,6 +26,8 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
+	defer p.Close()
+
 	p.Set(ctx, "foo", "bar", 0)
-	fmt.Println(p.Get(ctx, "pool"))
+	fmt.Println(p.Get(ctx, "foo"))
 }
